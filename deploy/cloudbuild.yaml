@@ -1,0 +1,28 @@
+steps:
+  # Step 1: Build the container image using agent/Dockerfile
+  - name: 'gcr.io/cloud-builders/docker'
+    args: [
+      'build', 
+      '-t', 'gcr.io/$PROJECT_ID/repo-analyser-agent:$COMMIT_SHA',
+      '-f', 'agent/Dockerfile',
+      '.'
+    ]
+
+  # Step 2: Push the image to Google Container Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'gcr.io/$PROJECT_ID/repo-analyser-agent:$COMMIT_SHA']
+
+  # Step 3: Deploy to Cloud Run as a managed service
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args: [
+      'run', 'deploy', 'repo-analyser-agent',
+      '--image', 'gcr.io/$PROJECT_ID/repo-analyser-agent:$COMMIT_SHA',
+      '--platform', 'managed',
+      '--region', 'asia-south1',
+      '--allow-unauthenticated',
+      '--port', '8000'
+    ]
+
+images:
+  - 'gcr.io/$PROJECT_ID/repo-analyser-agent:$COMMIT_SHA'
